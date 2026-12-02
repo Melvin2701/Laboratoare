@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>L9 – Gestiune melodii (cu păstrarea modificărilor)</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; margin: 30px; }
+        input, button { font-size: 15px; padding: 5px 9px; margin: 3px; }
+        table { border-collapse: collapse; margin-top: 16px; }
+        th, td { border: 1px solid black; padding: 7px 12px; text-align: left; }
+        th { background-color: #dddddd; }
+        #mesaj { color: #b00020; font-weight: bold; min-height: 1.2em; }
+        .popup { display: none; position: fixed; top: 90px; left: 50%; transform: translateX(-50%);
+                 background: white; border: 2px solid #333; padding: 14px 20px; z-index: 10; }
+    </style>
+</head>
+<body>
+    <h1>Gestiune melodii – modificările se păstrează</h1>
+
+    <button onclick="incarcaDeLaServer()">Incarca melodiile de pe server</button>
+    <button onclick="document.getElementById('adauga').style.display = 'block'">Adauga melodie</button>
+
+    <p id="mesaj"></p>
+
+    <table id="tm">
+        <tr><th>Titlu</th><th>Interpret</th><th>Versuri</th><th>Muzica</th><th></th></tr>
+    </table>
+
+    <div id="adauga" class="popup">
+        <h3>Adaugă melodie</h3>
+        <form action="javascript:;" onsubmit="adaugaMelodie(this)">
+            <input name="titlu" placeholder="Titlu" required><br>
+            <input name="interpret" placeholder="Interpret" required><br>
+            <input name="versuri" placeholder="Versuri (autor)" required><br>
+            <input name="muzica" placeholder="Muzica (compozitor)" required><br>
+            <button type="submit">Adauga</button>
+            <button type="button" onclick="document.getElementById('adauga').style.display = 'none'">Renunta</button>
+        </form>
+    </div>
+
+    <div id="modifica" class="popup">
+        <h3>Modifică melodia</h3>
+        <form action="javascript:;" onsubmit="modificaMelodie(this)">
+            <input name="titlu" placeholder="Titlu" required><br>
+            <input name="interpret" placeholder="Interpret" required><br>
+            <input name="versuri" placeholder="Versuri (autor)" required><br>
+            <input name="muzica" placeholder="Muzica (compozitor)" required><br>
+            <button type="submit">Modifica</button>
+            <button type="button" onclick="document.getElementById('modifica').style.display = 'none'">Renunta</button>
+        </form>
+    </div>
+
+    <p><a href="index.html">Înapoi la laboratorul 9</a></p>
+
+    <script>
+        var FISIER = "Melodii_JSON.txt";      
+        var CHEIE = "melodiiArray";           // cheia din Local Storage
+        var melodii2Show = [];
+        var nrModificat = -1;
+
+        function melodie(tl, ip, vs, mz) {
+            this.titlu = tl;
+            this.interpret = ip;
+            this.versuri = vs;
+            this.muzica = mz;
+            this.randNou = function () {
+                return "<tr><td>" + esc(this.titlu) + "</td><td>" + esc(this.interpret) +
+                       "</td><td>" + esc(this.versuri) + "</td><td>" + esc(this.muzica) + "</td>";
+            };
+        }
+
+        function esc(t) {
+            return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function afiseazaTabel() {
+            var h = "<tr><th>Titlu</th><th>Interpret</th><th>Versuri</th><th>Muzica</th><th></th></tr>";
+            for (var i = 0; i < melodii2Show.length; i++) {
+                var m = melodii2Show[i];
+                var r = new melodie(m.titlu, m.interpret, m.versuri, m.muzica);
+                h += r.randNou() +
+                    "<td><button onclick='openForm(" + i + ")'>Modificare</button> " +
+                    "<button onclick='stergeMelodie(" + i + ")'>Stergere</button></td></tr>";
+            }
+            document.getElementById("tm").innerHTML = h;
+        }
+
+        function salveaza() {
+            localStorage.setItem(CHEIE, JSON.stringify(melodii2Show));
+        }
+
+        async function incarcaDeLaServer() {
+            var mesaj = document.getElementById("mesaj");
+            mesaj.textContent = "";
+            try {
+                var raspuns = await fetch(FISIER);
+                if (!raspuns.ok) {                       
+                    mesaj.textContent = "Eroare la încărcare: fișierul „" + FISIER +
+                        "” nu a putut fi citit (cod " + raspuns.status + ").";
+                    return;
+                }
+                var text = await raspuns.text();
+                melodii2Show = JSON.parse(text);
+                salveaza();                             
+                afiseazaTabel();
+                mesaj.textContent = "";
+            } catch (e) {                                 
+                mesaj.textContent = "Eroare la încărcare: " + e.message;
+            }
+        }
+
+        function stergeMelodie(nr) {
+            melodii2Show.splice(nr, 1);
+            salveaza();
+            afiseazaTabel();
+        }
+
+        function adaugaMelodie(frm) {
+            melodii2Show.push({
+                titlu: frm.titlu.value.trim(),
+                interpret: frm.interpret.value.trim(),
+                versuri: frm.versuri.value.trim(),
+                muzica: frm.muzica.value.trim()
+            });
+            salveaza();
+            afiseazaTabel();
+            frm.reset();
+            document.getElementById("adauga").style.display = "none";
+        }
+
+        function openForm(nr) {
+            var frm = document.querySelector("#modifica form");
+            frm.titlu.value = melodii2Show[nr].titlu;
+            frm.interpret.value = melodii2Show[nr].interpret;
+            frm.versuri.value = melodii2Show[nr].versuri;
+            frm.muzica.value = melodii2Show[nr].muzica;
+            nrModificat = nr;
+            document.getElementById("modifica").style.display = "block";
+        }
+
+        function modificaMelodie(frm) {
+            melodii2Show.splice(nrModificat, 1, {
+                titlu: frm.titlu.value.trim(),
+                interpret: frm.interpret.value.trim(),
+                versuri: frm.versuri.value.trim(),
+                muzica: frm.muzica.value.trim()
+            });
+            salveaza();
+            afiseazaTabel();
+            document.getElementById("modifica").style.display = "none";
+        }
+
+        try {
+            var salvat = localStorage.getItem(CHEIE);
+            if (salvat !== null) {
+                melodii2Show = JSON.parse(salvat);
+                afiseazaTabel();
+            }
+        } catch (e) {
+            localStorage.removeItem(CHEIE);              
+        }
+    </script>
+
+    <!--
+        Bonus – ce face pagina:
+        (a) un singur buton, "Incarca melodiile de pe server": încarcă fișierul și construiește tabelul în aceeași
+            funcție async, imediat după await – datele au deja sosit, deci nu există riscul unei apăsări prea devreme.
+        (b) o eroare de încărcare apare ca mesaj în pagină: raspuns.ok este false pentru un fișier inexistent (404);
+            celelalte erori (rețea, JSON invalid) sunt prinse cu try … catch.
+        (c) modificările (adăugare, ștergere, modificare) se salvează în Local Storage, sub cheia melodiiArray;
+            la deschiderea paginii, dacă există melodii salvate, tabelul pornește de la ele.
+        Atenție: butonul de încărcare de pe server înlocuiește lista curentă cu cea din fișier (readuce datele inițiale).
+        Pe GitHub Pages, Melodii_JSON.txt de pe server rămâne neschimbat; modificările rămân doar în browserul tău.
+    -->
+</body>
+</html>
