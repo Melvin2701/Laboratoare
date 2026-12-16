@@ -1,0 +1,6 @@
+[
+  {"marca":"Opel","model":"Zafira","culoare":"gri","anFab":2015,"randNou":"<tr><td>Opel</td><td>Zafira</td><td>gri</td><td>2015</td>"},
+  {"marca":"Seat","model":"Ibiza","culoare":"roz","anFab":2018,"randNou":"<tr><td>Seat</td><td>Ibiza</td><td>roz</td><td>2018</td>"},
+  {"marca":"Dacia","model":"Logan","culoare":"alb","anFab":2012,"randNou":"<tr><td>Dacia</td><td>Logan</td><td>alb</td><td>2012</td>"},
+  {"marca":"Skoda","model":"Octavia","culoare":"negru","anFab":2020,"randNou":"<tr><td>Skoda</td><td>Octavia</td><td>negru</td><td>2020</td>"}
+]

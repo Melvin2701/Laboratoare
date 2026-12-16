@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>L9 – Gestiune mașini (JSON de pe server)</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; margin: 30px; }
+        input, button { font-size: 15px; padding: 5px 9px; margin: 3px; }
+        table { border-collapse: collapse; margin-top: 16px; }
+        th, td { border: 1px solid black; padding: 7px 12px; text-align: left; }
+        th { background-color: #dddddd; }
+        pre { background: #f3f3f3; padding: 8px; white-space: pre-wrap; }
+        .popup { display: none; position: fixed; top: 90px; left: 50%; transform: translateX(-50%);
+                 background: white; border: 2px solid #333; padding: 14px 20px; z-index: 10; }
+    </style>
+</head>
+<body>
+    <h1>Gestiune mașini – JSON citit de pe server</h1>
+
+    <button onclick="getAJAX('Masini_JSON.txt')">Incarca array masini de pe server</button>
+    <button onclick="loadTable()">Incarca tabel masini</button>
+    <button onclick="document.getElementById('adauga').style.display = 'block'">Adauga masina</button>
+
+    <table id="tm">
+        <tr><th>Marca</th><th>Model</th><th>Culoare</th><th>An fabricatie</th><th></th></tr>
+    </table>
+
+    <pre id="brut"></pre>
+
+    <div id="adauga" class="popup">
+        <h3>Adaugă mașină</h3>
+        <form action="javascript:;" onsubmit="adaugaMasina(this)">
+            <input name="marca" placeholder="Marca" required><br>
+            <input name="model" placeholder="Model" required><br>
+            <input name="culoare" placeholder="Culoare" required><br>
+            <input name="anFab" type="number" placeholder="An fabricatie" required><br>
+            <button type="submit">Adauga</button>
+            <button type="button" onclick="document.getElementById('adauga').style.display = 'none'">Renunta</button>
+        </form>
+    </div>
+
+    <div id="modifica" class="popup">
+        <h3>Modifică mașina</h3>
+        <form action="javascript:;" onsubmit="modificaMasina(this)">
+            <input name="marca" placeholder="Marca" required><br>
+            <input name="model" placeholder="Model" required><br>
+            <input name="culoare" placeholder="Culoare" required><br>
+            <input name="anFab" type="number" placeholder="An fabricatie" required><br>
+            <button type="submit">Modifica</button>
+            <button type="button" onclick="document.getElementById('modifica').style.display = 'none'">Renunta</button>
+        </form>
+    </div>
+
+    <p><a href="index.html">Înapoi la laboratorul 9</a></p>
+
+    <script>
+        var fileContent;             
+        var masini2Show = [];       
+        var nrModificat = -1;      
+
+        function masina(mk, md, cl, an) {
+            this.marca = mk;
+            this.model = md;
+            this.culoare = cl;
+            this.anFab = an;
+            this.randNou = function () {
+                return "<tr><td>" + esc(this.marca) + "</td><td>" + esc(this.model) +
+                       "</td><td>" + esc(this.culoare) + "</td><td>" + esc(this.anFab) + "</td>";
+            };
+        }
+
+        function esc(t) {
+            return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        async function getAJAX(file) {
+            let myObject = await fetch(file);
+            fileContent = await myObject.text();
+        }
+
+        function rand(nr) {
+            return masini2Show[nr].randNou +
+                "<td><button onclick='openForm(" + nr + ")'>Modificare</button> " +
+                "<button onclick='stergeMasina(" + nr + ")'>Stergere</button></td></tr>";
+        }
+
+        function loadTable() {
+            document.getElementById("brut").textContent = fileContent;    
+            var arr = JSON.parse(fileContent);              
+            for (var i = 0; i < arr.length; i++) {
+                masini2Show.push(arr[i]);
+                document.getElementById("tm").innerHTML += rand(masini2Show.length - 1);
+            }
+        }
+
+        function redeseneaza() {
+            var h = "<tr><th>Marca</th><th>Model</th><th>Culoare</th><th>An fabricatie</th><th></th></tr>";
+            for (var i = 0; i < masini2Show.length; i++) {
+                h += rand(i);
+            }
+            document.getElementById("tm").innerHTML = h;
+        }
+
+        function salveaza() {
+            localStorage.setItem("carsArray", JSON.stringify(masini2Show));   
+        }
+
+        function adaugaMasina(frm) {
+            var mNoua = new masina(frm.marca.value.trim(), frm.model.value.trim(),
+                                   frm.culoare.value.trim(), Number(frm.anFab.value));
+            mNoua.randNou = mNoua.randNou();              
+            masini2Show.push(mNoua);
+            document.getElementById("tm").innerHTML += rand(masini2Show.length - 1);
+            salveaza();
+            frm.reset();
+            document.getElementById("adauga").style.display = "none";
+        }
+
+        function stergeMasina(nr) {
+            masini2Show.splice(nr, 1);                      
+            redeseneaza();            
+            salveaza();
+        }
+
+        function openForm(nr) {
+            var frm = document.querySelector("#modifica form");
+            frm.marca.value = masini2Show[nr].marca;
+            frm.model.value = masini2Show[nr].model;
+            frm.culoare.value = masini2Show[nr].culoare;
+            frm.anFab.value = masini2Show[nr].anFab;
+            nrModificat = nr;
+            document.getElementById("modifica").style.display = "block";
+        }
+
+        function modificaMasina(frm) {
+            var mMod = new masina(frm.marca.value.trim(), frm.model.value.trim(),
+                                  frm.culoare.value.trim(), Number(frm.anFab.value));
+            mMod.randNou = mMod.randNou();
+            masini2Show.splice(nrModificat, 1, mMod);       
+            salveaza();
+            document.getElementById("modifica").style.display = "none";
+        }
+    </script>
+
+    <!--
+        Ex. 2 – ce face fiecare buton (cu Live Server sau pe GitHub Pages; din file:/// fetch dă "Failed to fetch"):
+        - Incarca array masini de pe server: getAJAX cere fișierul cu fetch și păstrează textul în fileContent;
+          în pagină nu se vede nimic.
+        - Incarca tabel masini: loadTable afișează textul brut sub tabel, îl transformă cu JSON.parse și adaugă
+          câte un rând plus butoanele; mașinile intră în masini2Show.
+        - Adauga masina: deschide formularul adauga; la trimitere, mașina se adaugă în tabel și în masini2Show.
+        - Stergere (pe rând): splice(nr, 1) scoate mașina din tablou, iar tabelul se redesenează.
+        - Modificare (pe rând): openForm(i) completează formularul cu datele mașinii; la trimitere,
+          splice(nr, 1, mMod) înlocuiește mașina.
+
+        Ce se observă:
+        - "Incarca tabel" apăsat înainte de sosirea fișierului dă eroarea "undefined" is not valid JSON:
+          fileContent nu are încă valoare.
+        - Apăsat de două ori, adaugă toate mașinile încă o dată (8 rânduri în loc de 4).
+        - Modificările se salvează în Local Storage, sub cheia carsArray, dar pagina nu le citește niciodată înapoi:
+          după reîncărcare, totul pornește din nou de la fișierul de pe server.
+        - În Masini_JSON.txt, fiecare mașină conține și textul rândului de tabel (randNou), fără </tr>:
+          butoanele "Modificare" și "Stergere" se adaugă la final, apoi rândul se închide.
+    -->
+</body>
+</html>

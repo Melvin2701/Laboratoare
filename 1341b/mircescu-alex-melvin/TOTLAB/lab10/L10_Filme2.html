@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>L10 – Filme (căutare și sortare)</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+    <div class="pagina">
+        <h1>Filme – căutare și sortare</h1>
+        <p><a href="index.html">Înapoi la laboratorul 10</a></p>
+
+        <form onsubmit="return trimite()">
+            <input id="titlu" placeholder="Titlu">
+            <input id="an" placeholder="An apariție" inputmode="numeric">
+            <input id="platforma" placeholder="Disponibil pe">
+            <button type="submit" id="btnForma">Adaugă</button>
+            <button type="button" id="btnAnuleaza" onclick="anuleaza()" style="display:none">Anulează</button>
+        </form>
+        <p id="mesaj" class="eroare"></p>
+
+        <p>
+            <button type="button" onclick="incarcaDeLaServer()">Reîncarcă de pe server</button>
+            <button type="button" onclick="sorteaza()">Sortează după an</button>
+            <span id="stare"></span>
+        </p>
+
+        <p>
+            <input id="cauta" type="search" placeholder="Caută după titlu" oninput="afiseaza()">
+            <span id="numar"></span>
+        </p>
+
+        <table id="tabel"></table>
+    </div>
+
+    <script>
+        
+        let filme = [];
+        let pozitie = -1;                     
+
+        function salveaza() {
+            localStorage.setItem("filme", JSON.stringify(filme));
+        }
+
+        async function incarcaDeLaServer() {
+            try {
+                let raspuns = await fetch("MVs.txt");
+                if (!raspuns.ok) {
+                    throw new Error("răspuns " + raspuns.status);
+                }
+                filme = JSON.parse(await raspuns.text());
+                salveaza();                     
+                anuleaza();                
+                afiseaza();
+                document.getElementById("stare").innerHTML = "Încărcat de pe server.";
+            } catch (e) {
+                document.getElementById("stare").innerHTML = "Fișierul nu a putut fi încărcat (" + e.message + ").";
+            }
+        }
+
+        function esc(t) {
+            return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function afiseaza() {
+            let text = document.getElementById("cauta").value.trim().toLowerCase();
+            let html = "<tr><th>Nr.</th><th>Titlu</th><th>An apariție</th><th>Disponibil pe</th><th>Operații</th></tr>";
+            let afisate = 0;
+            for (let i = 0; i < filme.length; i++) {
+                if (!filme[i][0].toLowerCase().includes(text)) {
+                    continue;
+                }
+                afisate++;
+                html += "<tr><td>" + afisate + "</td><td>" + esc(filme[i][0]) + "</td><td>" +
+                        esc(filme[i][1]) + "</td><td>" + esc(filme[i][2]) + "</td>" +
+                        "<td><button onclick='modifica(" + i + ")'>Modifică</button>" +
+                        "<button onclick='sterge(" + i + ")'>Șterge</button></td>" +
+                        "</tr>";
+            }
+            document.getElementById("tabel").innerHTML = html;
+            document.getElementById("numar").textContent = "Afișate: " + afisate + " din " + filme.length;
+        }
+
+        function valideaza(titlu, an, platforma) {
+            let anCurent = new Date().getFullYear();
+
+            if (titlu === "") {
+                return "Titlul nu poate fi gol.";
+            }
+            if (platforma === "") {
+                return "Platforma nu poate fi goală.";
+            }
+            if (!/^\d+$/.test(an) || !Number.isInteger(Number(an)) ||
+                Number(an) < 1888 || Number(an) > anCurent) {
+                return "Anul apariției trebuie să fie un număr întreg între 1888 și " + anCurent + ".";
+            }
+            return "";
+        }
+
+        function trimite() {
+            let titlu = document.getElementById("titlu").value.trim();
+            let an = document.getElementById("an").value.trim();
+            let platforma = document.getElementById("platforma").value.trim();
+
+            let eroare = valideaza(titlu, an, platforma);
+            if (eroare !== "") {
+                document.getElementById("mesaj").textContent = eroare;   
+            }
+
+            let film = [titlu, String(Number(an)), platforma];         
+            if (pozitie === -1) {
+                filme.push(film);
+            } else {
+                filme.splice(pozitie, 1, film);
+            }
+            salveaza();
+            anuleaza();                        
+            afiseaza();
+            return false;                      
+        }
+
+        function modifica(i) {
+            document.getElementById("titlu").value = filme[i][0];
+            document.getElementById("an").value = filme[i][1];
+            document.getElementById("platforma").value = filme[i][2];
+            document.getElementById("mesaj").textContent = "";
+            pozitie = i;
+            document.getElementById("btnForma").textContent = "Salvează modificarea";
+            document.getElementById("btnAnuleaza").style.display = "inline";
+            document.getElementById("titlu").focus();
+        }
+
+        function anuleaza() {
+            document.getElementById("titlu").value = "";
+            document.getElementById("an").value = "";
+            document.getElementById("platforma").value = "";
+            document.getElementById("mesaj").textContent = "";
+            pozitie = -1;
+            document.getElementById("btnForma").textContent = "Adaugă";
+            document.getElementById("btnAnuleaza").style.display = "none";
+        }
+
+        function sterge(i) {
+            if (pozitie === i) {
+                anuleaza();                      
+            } else if (pozitie > i) {
+                pozitie--;                     
+            }
+            filme.splice(i, 1);
+            salveaza();
+            afiseaza();
+        }
+
+        function sorteaza() {
+            anuleaza();                        
+            filme.sort(function (a, b) { return Number(a[1]) - Number(b[1]); });
+            salveaza();
+            afiseaza();
+        }
+
+        let salvate = localStorage.getItem("filme");
+        let dinStorage = false;
+        if (salvate !== null) {
+            try {
+                let date = JSON.parse(salvate);
+                if (Array.isArray(date)) {
+                    filme = date;
+                    dinStorage = true;
+                }
+            } catch (e) {
+                dinStorage = false;
+            }
+        }
+        if (dinStorage) {
+            afiseaza();
+            document.getElementById("stare").innerHTML = "Date din Local Storage.";
+        } else {
+            incarcaDeLaServer();
+        }
+    </script>
+
+    <!--
+        Ex. 2: încărcarea lui MVs.txt și afișarea tabelului (Nr., Titlu, An apariție, Disponibil pe).
+        Ex. 3: stil.css, legat din L10_Melodii.html, L10_Filme.html și L10_Filme2.html: fundal și font, titlu,
+               tabel cu chenare contopite și spațiu în celule, antet colorat, rânduri alternante cu
+               tr:nth-child(even), butoane cu culoare schimbată la :hover.
+        Ex. 4: butonul "Șterge" scoate filmul din tablou (splice) și redesenează tabelul; filmele se păstrează în
+               Local Storage, sub cheia filme: se salvează după încărcarea de pe server și după fiecare operație;
+               la deschidere se folosesc datele salvate, dacă există, altfel se încarcă de pe server.
+        Ex. 5: formularul (titlu, an, platformă) cu validare: titlul și platforma nu pot fi goale sau doar spații (trim),
+               anul trebuie să fie întreg între 1888 și anul curent; eroarea apare în <p id="mesaj">, sub formular.
+               Anul se salvează ca text, ca în MVs.txt.
+        Ex. 6: butonul "Modifică" completează formularul; butonul devine "Salvează modificarea"; poziția filmului este în
+               variabila pozitie (-1 = adaugă → push; altfel splice(pozitie, 1, film)); "Anulează" apare doar în timpul
+               modificării. Regula aplicației: orice operație schimbă întâi tabloul, apoi îl salvează și redesenează tabelul.
+    -->
+    <!--
+        Bonus: (a) câmpul de căutare pornește la fiecare tastă (oninput) și afișează doar filmele al căror titlu
+        conține textul, fără să țină cont de literele mari sau mici (toLowerCase().includes(text)), plus textul
+        "Afișate: N din M". Butoanele de pe rândurile filtrate primesc poziția din tabloul complet.
+        (b) "Sortează după an" ordonează filmele crescător, cu Number(anul), și salvează noua ordine.
+    -->
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>L9 – Gestiune melodii</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; margin: 30px; }
+        input, button { font-size: 15px; padding: 5px 9px; margin: 3px; }
+        table { border-collapse: collapse; margin-top: 16px; }
+        th, td { border: 1px solid black; padding: 7px 12px; text-align: left; }
+        th { background-color: #dddddd; }
+        pre { background: #f3f3f3; padding: 8px; white-space: pre-wrap; }
+        #mesaj { color: #b00020; font-weight: bold; min-height: 1.2em; }
+        .popup { display: none; position: fixed; top: 90px; left: 50%; transform: translateX(-50%);
+                 background: white; border: 2px solid #333; padding: 14px 20px; z-index: 10; }
+    </style>
+</head>
+<body>
+    <h1>Gestiune melodii – JSON citit de pe server</h1>
+
+    <button onclick="getAJAX('Melodii_JSON.txt')">Incarca array melodii de pe server</button>
+    <button onclick="loadTable()">Incarca tabel melodii</button>
+    <button onclick="document.getElementById('adauga').style.display = 'block'">Adauga melodie</button>
+
+    <p id="mesaj"></p>
+
+    <table id="tm">
+        <tr><th>Titlu</th><th>Interpret</th><th>Versuri</th><th>Muzica</th><th></th></tr>
+    </table>
+
+    <pre id="brut"></pre>
+
+    <div id="adauga" class="popup">
+        <h3>Adaugă melodie</h3>
+        <form action="javascript:;" onsubmit="adaugaMelodie(this)">
+            <input name="titlu" placeholder="Titlu" required><br>
+            <input name="interpret" placeholder="Interpret" required><br>
+            <input name="versuri" placeholder="Versuri (autor)" required><br>
+            <input name="muzica" placeholder="Muzica (compozitor)" required><br>
+            <button type="submit">Adauga</button>
+            <button type="button" onclick="document.getElementById('adauga').style.display = 'none'">Renunta</button>
+        </form>
+    </div>
+
+    <div id="modifica" class="popup">
+        <h3>Modifică melodia</h3>
+        <form action="javascript:;" onsubmit="modificaMelodie(this)">
+            <input name="titlu" placeholder="Titlu" required><br>
+            <input name="interpret" placeholder="Interpret" required><br>
+            <input name="versuri" placeholder="Versuri (autor)" required><br>
+            <input name="muzica" placeholder="Muzica (compozitor)" required><br>
+            <button type="submit">Modifica</button>
+            <button type="button" onclick="document.getElementById('modifica').style.display = 'none'">Renunta</button>
+        </form>
+    </div>
+
+    <p><a href="index.html">Înapoi la laboratorul 9</a></p>
+
+    <script>
+        var fileContent;                
+        const melodii2Show = [];         
+        var nrModificat = -1;           
+
+        function melodie(tl, ip, vs, mz) {
+            this.titlu = tl;
+            this.interpret = ip;
+            this.versuri = vs;
+            this.muzica = mz;
+            this.randNou = function () {
+                return "<tr><td>" + esc(this.titlu) + "</td><td>" + esc(this.interpret) +
+                       "</td><td>" + esc(this.versuri) + "</td><td>" + esc(this.muzica) + "</td>";
+            };
+        }
+
+        function esc(t) {
+            return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        async function getAJAX(file) {
+            let myObject = await fetch(file);              
+            fileContent = await myObject.text();           
+            document.getElementById("mesaj").textContent = "Fișierul a fost încărcat.";
+        }
+
+        function afiseazaTabel() {
+            var h = "<tr><th>Titlu</th><th>Interpret</th><th>Versuri</th><th>Muzica</th><th></th></tr>";
+            for (var i = 0; i < melodii2Show.length; i++) {
+                var m = melodii2Show[i];
+                var r = new melodie(m.titlu, m.interpret, m.versuri, m.muzica);
+                h += r.randNou() +
+                    "<td><button onclick='openForm(" + i + ")'>Modificare</button> " +
+                    "<button onclick='stergeMelodie(" + i + ")'>Stergere</button></td></tr>";
+            }
+            document.getElementById("tm").innerHTML = h;
+        }
+
+        function loadTable() {
+            if (fileContent === undefined) {
+                document.getElementById("mesaj").textContent =
+                    "Încărcați mai întâi array-ul de pe server.";
+                return;
+            }
+            document.getElementById("mesaj").textContent = "";
+            document.getElementById("brut").textContent = fileContent;     
+
+            var date = JSON.parse(fileContent);
+            melodii2Show.length = 0;                       
+            for (var i = 0; i < date.length; i++) {
+                melodii2Show.push(date[i]);
+            }
+            afiseazaTabel();
+        }
+
+        function stergeMelodie(nr) {
+            melodii2Show.splice(nr, 1);
+            afiseazaTabel();
+        }
+
+        function adaugaMelodie(frm) {
+            melodii2Show.push({
+                titlu: frm.titlu.value.trim(),
+                interpret: frm.interpret.value.trim(),
+                versuri: frm.versuri.value.trim(),
+                muzica: frm.muzica.value.trim()
+            });
+            afiseazaTabel();
+            frm.reset();                                
+            document.getElementById("adauga").style.display = "none";   
+        }
+
+        function openForm(nr) {
+            var frm = document.querySelector("#modifica form");
+            frm.titlu.value = melodii2Show[nr].titlu;
+            frm.interpret.value = melodii2Show[nr].interpret;
+            frm.versuri.value = melodii2Show[nr].versuri;
+            frm.muzica.value = melodii2Show[nr].muzica;
+            nrModificat = nr;
+            document.getElementById("modifica").style.display = "block";
+        }
+
+        function modificaMelodie(frm) {
+            melodii2Show.splice(nrModificat, 1, {          
+                titlu: frm.titlu.value.trim(),
+                interpret: frm.interpret.value.trim(),
+                versuri: frm.versuri.value.trim(),
+                muzica: frm.muzica.value.trim()
+            });
+            afiseazaTabel();
+            document.getElementById("modifica").style.display = "none";
+        }
+    </script>
+
+    <!--
+        Ex. 3 – analiza paginii în forma din arhivă (o copie a exemplului cu mașini, adaptată parțial):
+
+        Deja adaptat la melodii:
+        - fișierul cerut de buton este Melodii_JSON.txt, iar textele butoanelor "Incarca array melodii…" și
+          "Incarca tabel melodii";
+        - funcția constructor melodie(titlu, interpret, versuri, muzica), cu metoda randNou(), și tabloul melodii2Show.
+        Neadaptat (încă referitor la mașini):
+        - antetul tabelului (Marca, Model, Culoare, An fabricatie);
+        - loadTable, stergere, formularele și funcțiile de adăugare / modificare (masina, masini2Show, câmpurile marca etc.).
+
+        Erori la fiecare operație (în forma din arhivă):
+        - Incarca array: funcționează, textul sosește în fileContent; în pagină nu se vede nimic.
+        - Incarca tabel: TypeError: melodii2Show[i].randNou is not a function – elementele citite din JSON sunt obiecte
+          simple, fără metoda randNou; tabelul rămâne cu antetul de mașini. Apăsat de două ori, ar fi dublat rândurile.
+        - Stergere: ReferenceError: masini2Show is not defined – funcția încă lucrează cu tabloul mașinilor.
+        - Adaugare: ReferenceError: masina is not defined – formularul are câmpuri de mașină, iar funcția creează new masina(…).
+        - Modificare: ReferenceError: masini2Show is not defined – openForm citește tot tabloul mașinilor.
+
+        Ex. 4: afiseazaTabel() redesenează antetul cu cele patru coloane ale melodiilor și câte un rând pentru fiecare
+        element din melodii2Show (se creează la afișare un obiect new melodie(…) pentru a folosi randNou()); este folosită
+        în loadTable() și după ștergere. loadTable() golește tabloul cu melodii2Show.length = 0 înainte de a-l umple, deci
+        "Incarca tabel melodii" apăsat de două ori nu mai dublează rândurile.
+        Ex. 5: formularul are patru câmpuri (titlu, interpret, versuri, muzică); melodia nouă apare în tabel, cu butoanele ei;
+        formularul se golește și se închide.
+        Ex. 6: "Modificare" deschide formularul completat cu datele melodiei de pe acel rând, iar trimiterea lui
+        înlocuiește melodia (splice(nr, 1, …)) și redesenează tabelul; merge și pentru o melodie adăugată, urmată de ștergerea ei.
+        Modificările rămân în tablou, în browser; Melodii_JSON.txt de pe server rămâne neschimbat.
+    -->
+</body>
+</html>

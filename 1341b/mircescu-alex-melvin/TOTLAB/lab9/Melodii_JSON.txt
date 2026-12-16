@@ -1,0 +1,6 @@
+[
+  {"titlu":"Marea dintre noi","interpret":"Ana Vlad","versuri":"M. Ionescu","muzica":"C. Popa"},
+  {"titlu":"Drum spre acasă","interpret":"Trio Carpați","versuri":"D. Marin","muzica":"D. Marin"},
+  {"titlu":"Lumini de seară","interpret":"Radu Stan","versuri":"E. Dumitru","muzica":"R. Stan"},
+  {"titlu":"Primăvara aceasta","interpret":"Corul Orașului","versuri":"I. Toma","muzica":"L. Barbu"}
+]

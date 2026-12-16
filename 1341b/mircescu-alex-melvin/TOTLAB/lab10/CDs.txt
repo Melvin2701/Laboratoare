@@ -1,0 +1,6 @@
+[
+  ["AC/DC", "Thunderstruck"],
+  ["Queen", "Bohemian Rhapsody"],
+  ["Pink Floyd", "Time"],
+  ["Metallica", "One"]
+]
